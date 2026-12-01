@@ -46,8 +46,8 @@ def main():
             mean_val_loss += result['val_loss']
             mean_val_accuracy += result['val_acc']
 
-            if best_test_loss is None or result['val_loss'] < best_test_loss:
-                best_test_loss = result['val_loss']
+            if best_test_loss is None or result['test_loss'] < best_test_loss:
+                best_test_loss = result['test_loss']
             #    best_fold = result['fold']
             
             if best_val_loss is None or result['val_loss'] < best_val_loss:
