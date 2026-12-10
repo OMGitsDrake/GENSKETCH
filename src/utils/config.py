@@ -49,7 +49,7 @@ SELECTED_CATEGORIES = [
     "owl",
     "penguin",
     "blimp",
-    "hot",
+    "hot-air_balloon",
     "pickup_truck",
     "rocket",
     "tank",
@@ -147,12 +147,13 @@ IN_CHANNELS = 1
 OUT_CLASSES = 125
 HIDDEN_LAYERS = 4
 STARTING_HIDDEN_CHANNELS = 32 # 24 prima
-CONVS_PER_BLOCK = 2
+CONVS_PER_BLOCK = 3
 RESIDUAL_BLOCKS = True
 NORMALIZATION = "GroupNorm"
 GROUPS = 4
 DROPOUT = 0.2
 DROPOUT2D = 0.075
+GLOBAL_POOLING = "avg2_max1_concat"
 IMAGE_SIZE = 128 # 256
 USE_COMPILE = True
 

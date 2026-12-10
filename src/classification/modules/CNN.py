@@ -31,12 +31,12 @@ class CNN_classification(nn.Module):
         self.dropout_2d = nn.Dropout2d(p=cfg.DROPOUT2D)
 
         self.max_block = nn.AdaptiveMaxPool2d(output_size=1)
-        self.avg_block = nn.AdaptiveAvgPool2d(output_size=1)
+        self.avg_block = nn.AdaptiveAvgPool2d(output_size=2)
 
         self.output_block = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(p=cfg.DROPOUT),
-            nn.Linear(hcs, out_classes)
+            nn.Linear((hcs // 2) * 5, out_classes)
         )
 
     def forward(self, minibatch):
@@ -46,7 +46,7 @@ class CNN_classification(nn.Module):
 
         out = self.dropout_2d(out)
 
-        out = cat([self.max_block(out), self.avg_block(out)], dim=1)
+        out = cat([self.max_block(out).flatten(1), self.avg_block(out).flatten(1)], dim=1)
 
         out = self.output_block(out)
         return out

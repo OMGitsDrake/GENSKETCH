@@ -152,6 +152,7 @@ def main():
         "starting_hidden_channels": cfg.STARTING_HIDDEN_CHANNELS,
         "dropout": cfg.DROPOUT,
         "dropout_2d": cfg.DROPOUT2D,
+        "global_pooling": cfg.GLOBAL_POOLING,
         "normalization": cfg.NORMALIZATION,
         "groups": cfg.GROUPS,
         "categories": sorted(selected),
