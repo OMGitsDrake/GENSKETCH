@@ -5,7 +5,7 @@ import hashlib
 from torch.utils.data import DataLoader
 from datetime import datetime
 from pathlib import Path
-from .modules import CNN_classification
+from .modules import CNN
 from ..utils import config as cfg
 from ..utils import (
     SketchClassifierDataset,
@@ -21,14 +21,14 @@ from typing import Literal, overload
 FILE_NAME = Path(__file__).stem
 
 def train_one_epoch(
-    model: CNN_classification,
+    model: CNN,
     loader: DataLoader,
     loss_fn: nn.CrossEntropyLoss,
     optim: torch.optim.Optimizer,
     device: torch.device,
 ) -> tuple[float, float]:
     model.train()
-    
+
     epoch_loss = 0.0
     epoch_samples = 0
     epoch_corrects = 0
@@ -44,7 +44,7 @@ def train_one_epoch(
             raise RuntimeError('logits are not finite')
 
         predicted_labels = logits.argmax(dim=1)
-        
+
         loss = loss_fn(logits, labels)
         if not torch.isfinite(loss):
             raise RuntimeError('loss is not finite')
@@ -92,9 +92,7 @@ def validate(
     total_loss = 0.0
     correct = 0
     total_samples = 0
-
-    if is_test:
-        y_true, y_pred = [], []
+    y_true, y_pred = [], []
 
     with torch.inference_mode():
         for sketches, labels in loader:
@@ -128,7 +126,7 @@ def validate(
         r = (avg_loss, accuracy, y_true, y_pred)
     else:
         r = (avg_loss, accuracy)
-    
+
     return r
 
 
@@ -152,6 +150,7 @@ def main():
         "starting_hidden_channels": cfg.STARTING_HIDDEN_CHANNELS,
         "dropout": cfg.DROPOUT,
         "dropout_2d": cfg.DROPOUT2D,
+        "mid_dropout_2d": cfg.MID_DROPOUT2D,
         "global_pooling": cfg.GLOBAL_POOLING,
         "normalization": cfg.NORMALIZATION,
         "groups": cfg.GROUPS,
@@ -200,10 +199,10 @@ def main():
     for test_fold in range(cfg.K_FOLDS):
         if test_fold > 0:
             fold_boundaries.append(len(fold_metrics['train_loss_curve'][0]) + 0.5)
-        
+
         fold_seed = cfg.BASE_SEED + test_fold
         torch.manual_seed(fold_seed)
-        
+
         print(
             f'=====Fold {test_fold}=====\n'
             f'=====[Seed] {fold_seed}=====\n'
@@ -213,16 +212,16 @@ def main():
             f'=====[Seed] {fold_seed}=====\n',
             LOG_FILE
         )
-        model = CNN_classification(
+        model = CNN(
             in_channels=cfg.IN_CHANNELS,
             hidden_layers=cfg.HIDDEN_LAYERS,
             out_classes=cfg.OUT_CLASSES,
             starting_hidden_channels=cfg.STARTING_HIDDEN_CHANNELS
         ).to(device)
-        
+
         if cfg.USE_COMPILE:
             model.compile()
-        
+
         optim = cfg.OPTIMIZER_CLASS(
             model.parameters(),
             cfg.LR,
@@ -410,7 +409,7 @@ def main():
 
     print(f'ELAPSED {elapsed_str}')
     write_log(f'ELAPSED {elapsed_str}', LOG_FILE)
-    
+
     print(
         f'MEAN LOSS IN FOLDS: {mean_loss}'
     )

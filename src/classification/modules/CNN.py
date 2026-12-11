@@ -1,9 +1,10 @@
-import torch.nn as nn
-from torch import cat
-from .Residual import ResBlock
-from ...utils import config as cfg
+from torch import cat, nn
 
-class CNN_classification(nn.Module):
+from ...utils import config as cfg
+from .Residual import ResBlock
+
+
+class CNN(nn.Module):
     def __init__(
         self,
         in_channels: int,
@@ -14,15 +15,17 @@ class CNN_classification(nn.Module):
         super().__init__()
         self.hidden_layers = hidden_layers
         hcs = starting_hidden_channels
-        
+
         self.blocks = nn.ModuleList()
         for i in range(hidden_layers):
             input_channels = in_channels if i == 0 else hcs // 2
-            
+
             self.blocks.append(
-                nn.Sequential(                    
+                nn.Sequential(
                     ResBlock(input_channels, hcs),
-                    
+
+                    nn.Dropout2d(p=cfg.MID_DROPOUT2D) if i == (hidden_layers - 2) else nn.Identity(),
+
                     nn.MaxPool2d(kernel_size=2, stride=2) if i < (hidden_layers - 1) else nn.Identity(),
                 )
             )
@@ -31,12 +34,12 @@ class CNN_classification(nn.Module):
         self.dropout_2d = nn.Dropout2d(p=cfg.DROPOUT2D)
 
         self.max_block = nn.AdaptiveMaxPool2d(output_size=1)
-        self.avg_block = nn.AdaptiveAvgPool2d(output_size=2)
+        self.avg_block = nn.AdaptiveAvgPool2d(output_size=1)
 
         self.output_block = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(p=cfg.DROPOUT),
-            nn.Linear((hcs // 2) * 5, out_classes)
+            nn.Linear(hcs, out_classes)
         )
 
     def forward(self, minibatch):
@@ -46,7 +49,7 @@ class CNN_classification(nn.Module):
 
         out = self.dropout_2d(out)
 
-        out = cat([self.max_block(out).flatten(1), self.avg_block(out).flatten(1)], dim=1)
+        out = cat([self.max_block(out), self.avg_block(out)], dim=1)
 
         out = self.output_block(out)
         return out
